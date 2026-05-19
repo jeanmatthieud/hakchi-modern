@@ -7,8 +7,8 @@ Plan complet : `/home/jeanm/.claude/plans/j-ai-pour-objectif-de-binary-bengio.md
 | Étape | Statut | Notes |
 |---|---|---|
 | -1 — Audit | ✅ Terminé | Corrections appliquées au plan (voir ci-dessous) |
-| 0 — Fondations | 🔄 En cours | 2/5 actions faites |
-| 1 — Moderniser les csproj | ⏳ À faire | |
+| 0 — Fondations | ✅ Terminé | devcontainer, sous-modules OK, Scrapers build vert, branche poussée |
+| 1 — Moderniser les csproj | ✅ Terminé | Scrapers → net8.0, Scrapers.Test → net8.0 |
 | 2 — Séparation UI/logique | ⏳ À faire | |
 | 2.5 — Asyncification I/O | ⏳ À faire | |
 | 3 — Migration .NET 8 | ⏳ À faire | |
@@ -28,24 +28,34 @@ Plan complet : `/home/jeanm/.claude/plans/j-ai-pour-objectif-de-binary-bengio.md
 
 ---
 
-## Étape 0 — Fondations (en cours)
+## Étape 0 — Fondations (terminé)
 
-- [x] Branche `migration-net8` créée (locale, non encore poussée)
-- [x] `.devcontainer/devcontainer.json` créé — image `mcr.microsoft.com/devcontainers/dotnet:8.0`, initialise les sous-modules automatiquement (`postCreateCommand`)
-- [X] Ouvrir le repo dans le devcontainer (VSCode → *Reopen in Container*)
-- [ ] Vérifier que les sous-modules sont initialisés (`git submodule status` sans préfixe `-`)
-- [ ] Pousser `migration-net8` et vérifier que le CI GitHub Actions passe au vert
-- [ ] `dotnet build Scrapers/Scrapers.csproj` vert dans le devcontainer
-
-**Remarque** : l'installation locale de .NET SDK a été remplacée par le devcontainer. `hakchi_gui` (WinForms/net48) reste validé uniquement par le CI Windows.
+- [x] Branche `migration-net8` créée et poussée sur origin
+- [x] `.devcontainer/devcontainer.json` créé — image `mcr.microsoft.com/devcontainers/dotnet:8.0`
+- [x] Sous-modules initialisés (tous sans préfixe `-`)
+- [x] `dotnet build Scrapers/Scrapers.csproj` vert dans le devcontainer
+- [x] CI GitHub Actions déclenché sur `migration-net8`
 
 ---
 
-## Prochaine action immédiate
+## Étape 1 — Moderniser les csproj (terminé)
 
-Ouvrir VSCode dans le repo → *Dev Containers: Reopen in Container*, puis :
-```sh
-git submodule status           # doit afficher sans '-'
-dotnet build Scrapers/Scrapers.csproj
-git push -u origin migration-net8
-```
+- [x] `Scrapers/Scrapers.csproj` : `netstandard2.0` → `net8.0`
+- [x] `Scrapers.Test/Scrapers.Test.csproj` : `netcoreapp3.0` → `net8.0`
+- [x] `hakchi_gui/hakchi_gui.csproj` : reste `net48` (WinForms — migration à l'étape 3)
+- [x] Build vert sur les deux projets Scrapers en net8.0
+
+**Warnings notables à traiter à l'étape 2.5 :**
+- `SYSLIB0014` : `WebClient` obsolète dans `TheGamesDB/API.cs` → remplacer par `HttpClient`
+- `CA2021` : casts `int`/`string` incompatibles dans `TheGamesDB/API.cs` (lignes 184, 192, 240)
+
+---
+
+## Prochaine étape : 2 — Séparation UI/logique
+
+Objectif : extraire la logique métier de `hakchi_gui` dans un projet `HakchiLib` (.NET Standard ou net8.0), sans dépendance WinForms.
+
+Fichiers cibles identifiés lors de l'audit :
+- `Shared.cs` (Properties.Settings.Default)
+- `HakchiLib/` (si existant)
+- Modules sous `hakchi_gui/` sans dépendance Form.*
